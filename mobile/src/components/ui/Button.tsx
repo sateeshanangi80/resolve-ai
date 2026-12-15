@@ -30,7 +30,10 @@ export default function Button({
       {loading ? (
         <ActivityIndicator color={Colors.white} />
       ) : (
-        <Text style={styles.text}>{title}</Text>
+        <>
+          <Text style={styles.text}>{title}</Text>
+          <Text accessible={false} style={styles.arrow}>→</Text>
+        </>
       )}
     </Pressable>
   );
@@ -39,8 +42,13 @@ export default function Button({
 const styles = StyleSheet.create({
   button: {
     backgroundColor: Colors.primary,
-    minHeight: 52,
-    borderRadius: 12,
+    minHeight: 56,
+    paddingHorizontal: 26,
+    paddingVertical: 12,
+    borderRadius: 18,
+    flexDirection: "row",
+    gap: 14,
+    boxShadow: "0 8px 18px rgba(90,54,225,0.18)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -49,6 +57,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
+  arrow: { fontSize: 23, lineHeight: 27, color: Colors.white },
   pressed: {
     opacity: 0.8,
   },

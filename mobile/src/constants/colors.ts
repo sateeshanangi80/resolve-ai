@@ -1,10 +1,11 @@
 export const Colors = {
-  primary: "#2563EB",
-  background: "#FFFFFF",
-  text: "#0F172A",
-  secondaryText: "#64748B",
-  border: "#CBD5E1",
-  error: "#DC2626",
-  success: "#16A34A",
+  primary: "#633CEA",
+  background: "#F8F8FF",
+  text: "#171632",
+  secondaryText: "#595D76",
+  border: "#E1E2F0",
+  error: "#B42342",
+  success: "#08755A",
   white: "#FFFFFF",
+  lavender: "#EDE9FF",
 };

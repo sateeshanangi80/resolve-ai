@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Alert,
+  useWindowDimensions,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,8 +14,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
 import { loginUser } from "@/services/authService";
-import axios from "axios";
-import { useRouter } from "expo-router";
+import { isAxiosError } from "axios";
+import { WelcomeArt, Wordmark } from "@/components/WelcomeArt";
+import { Redirect, useRouter } from "expo-router";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import { Colors } from "../../constants/colors";
@@ -25,8 +26,12 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 900;
+  const compact = !wide && height < 660;
+  const [message, setMessage] = useState("");
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, isLoading, isAuthenticated } = useAuth();
 
   const [errors, setErrors] = useState({
     email: "",
@@ -35,7 +40,11 @@ export default function LoginScreen() {
 
   const [loading, setLoading] = useState(false);
 
+  if (isAuthenticated) return <Redirect href="/dashboard" />;
+
   const handleLogin = async () => {
+    if (loading || isLoading) return;
+    setMessage("");
     const newErrors = {
       email: "",
       password: "",
@@ -65,32 +74,13 @@ export default function LoginScreen() {
 
       login(data.user, data.accessToken);
 
-      router.replace("/dashboard");
-      Alert.alert(
-        "Login successful",
-        `Welcome ${data.user.name}\nRole: ${data.user.role}`,
-      );
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.log("Error message:", error.message);
-        console.log("Error code:", error.code);
-        console.log("Status:", error.response?.status);
-
-        if (!error.response) {
-          Alert.alert(
-            "Connection failed",
-            "Unable to reach the backend server.",
-          );
-        } else if (error.response.status === 401) {
-          Alert.alert("Login failed", "Invalid email or password.");
-        } else {
-          Alert.alert(
-            "Login failed",
-            error.response.data?.message || "Server error",
-          );
-        }
+      if (isAxiosError(error)) {
+        setMessage(error.response?.data?.message || (error.response
+          ? "Sign-in failed. Please try again."
+          : "Unable to reach the server. Check your connection and try again."));
       } else {
-        Alert.alert("Error", "Something went wrong.");
+        setMessage("Sign-in failed. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -98,56 +88,42 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
+    <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <ScrollView contentContainerStyle={[styles.content, wide && styles.wideContent]}
+          keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Text style={styles.logo}>Resolve AI</Text>
-
-            <Text style={styles.title}>Welcome back</Text>
-
-            <Text style={styles.subtitle}>
-              Sign in to manage your support tickets.
-            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back to welcome"
+              style={styles.back} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
+              <Text style={styles.arrow}>←</Text>
+            </Pressable>
+            <Wordmark />
           </View>
-
-          <Input
-            label="Email address"
-            placeholder="Enter your email"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            error={errors.email}
-          />
-
-          <Input
-            label="Password"
-            placeholder="Enter your password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            error={errors.password}
-          />
-
-          <Pressable
-            onPress={() => setShowPassword(!showPassword)}
-            style={styles.passwordToggle}
-          >
-            <Text style={styles.link}>
-              {showPassword ? "Hide password" : "Show password"}
-            </Text>
-          </Pressable>
-
-          <Button title="Sign in" onPress={handleLogin} loading={loading} />
+          <View style={[styles.main, wide && styles.split]}>
+            {!compact && <WelcomeArt size={wide ? Math.min(width * 0.38, 450) : Math.min(170, height * 0.19)} />}
+            <View style={[styles.form, wide && styles.card]}>
+              <Text accessibilityRole="header" style={styles.title}>Welcome back</Text>
+              <Text style={styles.subtitle}>Sign in to your ResolveAI workspace.</Text>
+              <Input label="Email address" placeholder="you@example.com" value={email}
+                onChangeText={setEmail} keyboardType="email-address" autoComplete="email"
+                autoCapitalize="none" autoCorrect={false} error={errors.email} />
+              <Input label="Password" placeholder="Enter your password" value={password}
+                onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="current-password"
+                autoCapitalize="none" autoCorrect={false} error={errors.password}
+                returnKeyType="go" onSubmitEditing={handleLogin}
+                trailing={
+                  <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                    onPress={() => setShowPassword(value => !value)} style={styles.toggle}>
+                    <Text style={styles.link}>{showPassword ? "Hide" : "Show"}</Text>
+                  </Pressable>
+                }
+              />
+              {message ? <Text accessibilityRole="alert" style={styles.error}>{message}</Text> : null}
+              <View style={styles.action}>
+                <Button title="Sign in" onPress={handleLogin} loading={loading || isLoading} />
+              </View>
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -155,43 +131,22 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    padding: 24,
-  },
-  header: {
-    marginBottom: 36,
-  },
-  logo: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: Colors.primary,
-    marginBottom: 32,
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: Colors.text,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: Colors.secondaryText,
-    marginTop: 8,
-    lineHeight: 22,
-  },
-  passwordToggle: {
-    alignSelf: "flex-end",
-    marginBottom: 24,
-    paddingVertical: 8,
-  },
-  link: {
-    color: Colors.primary,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+  screen: { flex: 1, backgroundColor: Colors.background },
+  content: { flexGrow: 1, padding: 24, alignItems: "center" },
+  wideContent: { maxWidth: 1230, width: "100%", alignSelf: "center", padding: 40 },
+  header: { alignItems: "center", width: "100%", flexDirection: "row", justifyContent: "center", minHeight: 45 },
+  back: { position: "absolute", left: 0, backgroundColor: Colors.white, borderColor: Colors.border,
+    borderWidth: 1, borderRadius: 24, height: 44, width: 44, alignItems: "center", justifyContent: "center" },
+  arrow: { fontSize: 24, color: Colors.text },
+  main: { flexGrow: 1, width: "100%", alignItems: "center", justifyContent: "center", gap: 26, paddingVertical: 28 },
+  split: { flexDirection: "row", justifyContent: "space-evenly", paddingBottom: 60 },
+  form: { width: "100%", maxWidth: 446 },
+  card: { padding: 38, flexShrink: 1, borderColor: Colors.border, borderWidth: 1, borderRadius: 30,
+    backgroundColor: Colors.white, boxShadow: "0 18px 60px rgba(53,33,118,0.07)" },
+  title: { fontSize: 34, letterSpacing: -1.5, fontWeight: "700", color: Colors.text },
+  subtitle: { fontSize: 15, color: Colors.secondaryText, marginTop: 8, marginBottom: 28, lineHeight: 22 },
+  toggle: { padding: 15 },
+  link: { color: Colors.primary, fontSize: 14, fontWeight: "600" },
+  error: { color: Colors.error, lineHeight: 20, marginBottom: 12 },
+  action: { marginTop: 8 },
 });
