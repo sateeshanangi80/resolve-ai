@@ -249,7 +249,8 @@ Use a test database. Deletion is permanent. Browser testing remains necessary be
 
 ## 10. Interview explanation and tradeoffs
 
-**Short explanation:** “I implemented an Express/TypeScript API for support tickets using MongoDB. Authentication combines bcrypt passwords, short-lived JWT access tokens, and rotating refresh sessions stored as hashes. Customers are restricted to their own tickets, agents to assigned tickets, and admins manage the entire queue. Zod validates request contracts and services apply authorization filters directly to database queries.”
+**Short explanation:** “I implemented an Express/TypeScript API for support tickets using MongoDB. Authentication combines bcrypt passwords, short-lived JWT access tokens, and rotating refresh sessions stored as hashes. Customers are restricted to their own tickets, agents to assigned tickets, and admins manage the entire queue. Zod validates request contracts and
+services apply authorization filters directly to database queries.”
 
 **Authentication versus authorization?** Authentication answers who the caller is. Authorization checks which action and which record they can access. Both are needed.
 
@@ -310,7 +311,7 @@ Ticket list queries additionally support `assignment=unassigned` for Admin. Othe
 ### Security controls added with panels
 
 - Login/registration share an IP-based limit of 20 attempts per 15 minutes; owner/invitation public endpoints share 30 per 15 minutes. Excess requests return 429 and Retry-After. Limits are process-local; production replicas need a shared limiter/edge policy and verified proxy configuration.
-- Browser state-changing requests with an Origin header must match FRONTEND_URL. Originless API-client requests remain allowed and are still subject to endpoint authentication. This origin guard complements CORS and the cookie flags; it is not a general security certification.
+- Browser writes must come from the configured frontend or Expo web at `http://localhost:8081`. The API trusts this exact Expo origin in development and production. Requests without an Origin header still require authentication on protected routes.
 - X-Powered-By is disabled; the API sends nosniff and no-referrer headers. Frontend setup/invitation pages exclude telemetry.
 - Unique-key races return 409. Admin setup is off unless a sufficiently long private key is configured. Plaintext passwords, invitation tokens, and setup keys must not be logged.
 - Refresh hash replacement now uses an atomic conditional update. A reused old token returns 401. There is no refresh-family-wide compromise/reuse revocation system yet.
@@ -325,4 +326,4 @@ Run `npm.cmd test` to build and run `tests/portal.test.mjs`. Tests isolate Mongo
 
 ### Production frontend origin
 
-The current production frontend is https://resolve-ai-three-alpha.vercel.app. Set FRONTEND_URL to that exact origin on Render (no trailing slash). If the variable is absent in production, src/config/frontend.ts uses that same exact origin. Development defaults to http://localhost:5173. Custom deployments must override FRONTEND_URL. Both credentialed CORS and the state-change origin guard use this shared value.
+The current production frontend is https://resolve-ai-three-alpha.vercel.app. Set FRONTEND_URL to that exact origin on Render (no trailing slash). If the variable is absent in production, src/config/frontend.ts uses that same exact origin. Development defaults to http://localhost:5173. Custom deployments must override FRONTEND_URL. Both credentialed CORS and the state-change origin guard use the same list of allowed origins.
