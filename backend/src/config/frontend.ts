@@ -1,7 +1,9 @@
-// Retain an exact allowlist when an older Render service has no FRONTEND_URL set.
-// Custom deployments should override this with their own frontend origin.
-export const frontendOrigin = process.env.FRONTEND_URL?.trim() || (
-  process.env.NODE_ENV === "production"
-    ? "https://resolve-ai-three-alpha.vercel.app"
-    : "http://localhost:5173"
-);
+const isProduction = process.env.NODE_ENV === "production";
+const defaultFrontendOrigin = isProduction
+  ? "https://resolve-ai-three-alpha.vercel.app"
+  : "http://localhost:5173";
+
+export const frontendOrigins = [
+  process.env.FRONTEND_URL?.trim() || defaultFrontendOrigin,
+  "http://localhost:8081",
+];

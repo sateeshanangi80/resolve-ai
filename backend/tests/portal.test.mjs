@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import bcrypt from 'bcryptjs';
 import { Types } from 'mongoose';
-import app from '../dist/app.js';
 import User from '../dist/models/User.js';
 import Ticket from '../dist/models/Ticket.js';
 import Invitation from '../dist/models/Invitation.js';
@@ -19,10 +18,12 @@ const agentId = '507f1f77bcf86cd799439012';
 const customerId = '507f1f77bcf86cd799439013';
 // These checks deliberately use isolated model mocks, never the configured database.
 test('role panels and onboarding contracts (mocked database)', async t => {
+  process.env.NODE_ENV = 'development';
   process.env.JWT_ACCESS_SECRET = 'isolated-test-access-secret';
   process.env.JWT_REFRESH_SECRET = 'isolated-test-refresh-secret';
   process.env.ADMIN_SETUP_KEY = 'isolated-test-owner-key-at-least-32-characters';
   process.env.FRONTEND_URL = 'http://localhost:5173';
+  const { default: app } = await import('../dist/app.js');
   let role = 'Admin';
   const authentication = t.mock.method(User, 'findById', () => ({select: async () => ({_id:new Types.ObjectId(adminId),name:'Test User',email:'test@example.com',role,isActive:true})}));
   const server = app.listen(0, '127.0.0.1');
@@ -31,11 +32,25 @@ test('role panels and onboarding contracts (mocked database)', async t => {
   const request = (path, method='GET', body, headers={}) => fetch(origin+path,{method,headers:{Authorization:`Bearer ${generateAccessToken({userId:adminId,role})}`,'Content-Type':'application/json',...headers},...(body?{body:JSON.stringify(body)}:{})});
   const log = t.mock.method(console, 'error', () => {});
   try {
-    await t.test('browser login preflight allows the configured frontend and credentials',async()=>{
-      const response=await fetch(origin+'/api/auth/login',{method:'OPTIONS',headers:{Origin:process.env.FRONTEND_URL,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}});
-      assert.equal(response.status,204);
-      assert.equal(response.headers.get('access-control-allow-origin'),process.env.FRONTEND_URL);
-      assert.equal(response.headers.get('access-control-allow-credentials'),'true');
+    await t.test('React and Expo web can reach login with credentialed CORS', async () => {
+      for (const frontendOrigin of [process.env.FRONTEND_URL, 'http://localhost:8081']) {
+        const preflight = await fetch(origin + '/api/auth/login', {
+          method: 'OPTIONS',
+          headers: {
+            Origin: frontendOrigin,
+            'Access-Control-Request-Method': 'POST',
+            'Access-Control-Request-Headers': 'content-type',
+          },
+        });
+        assert.equal(preflight.status, 204);
+        assert.equal(preflight.headers.get('access-control-allow-origin'), frontendOrigin);
+        assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
+
+        const login = await request('/api/auth/login', 'POST', {}, { Origin: frontendOrigin });
+        assert.equal(login.status, 400);
+        assert.equal((await login.json()).message, 'Validation failed');
+        assert.equal(login.headers.get('access-control-allow-origin'), frontendOrigin);
+      }
     });
     await t.test('cross-origin state changes are rejected before handlers',async()=>{
       assert.equal((await request('/api/auth/logout','POST',{}, {Origin:'https://untrusted.example'})).status,403);

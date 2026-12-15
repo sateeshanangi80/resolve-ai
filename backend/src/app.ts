@@ -8,21 +8,22 @@ import authRoutes from "./routes/auth.routes.js";
 import ticketRoutes from "./routes/ticket.routes.js";
 import { publicPortalRoutes, workspaceRoutes } from "./routes/portal.routes.js";
 import { AppError } from "./utils/AppError.js";
-import { frontendOrigin } from "./config/frontend.js";
+import { frontendOrigins } from "./config/frontend.js";
 
 const app = express();
 app.disable("x-powered-by");
 
 app.use(
   cors({
-    origin: frontendOrigin,
+    origin: frontendOrigins,
     credentials: true,
   }),
 );
 app.use((req, res, next) => {
   res.set("X-Content-Type-Options", "nosniff");
   res.set("Referrer-Policy", "no-referrer");
-  if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method) && req.headers.origin && req.headers.origin !== frontendOrigin) {
+  const origin = req.headers.origin;
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method) && origin && !frontendOrigins.includes(origin)) {
     next(new AppError("This website origin is not allowed to make changes", 403));
     return;
   }
