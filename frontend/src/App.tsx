@@ -11,6 +11,7 @@ import AuthScreen from './components/AuthScreen';
 import './App.css';
 import './workspace.css';
 import './panels.css';
+import './welcome.css';
 export interface SessionUser {
     id: string;
     name: string;
