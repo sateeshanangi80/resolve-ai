@@ -1,19 +1,50 @@
 import { rolePaths } from '../navigation';
 import type { SessionUser } from '../App';
 import Brand from './Brand';
-export default function PublicHome({ user }: {
-    user: SessionUser | null;
-}) {
-    return <div className="public-site">
-    <header className="public-nav"><Brand /><nav aria-label="Website navigation"><a href="#/login/customer">Customer portal</a><a href="#/login/support">Support portal</a><a href="#/login/admin">Admin portal</a></nav><a className="button button-primary" href={user ? `#${rolePaths[user.role]}` : '#/register'}>{user ? 'Open my panel' : 'Get started'}</a></header>
-    <main>
-      <section className="public-hero"><div><span className="eyebrow">A CONNECTED SUPPORT EXPERIENCE</span><h1>One place.<br />Every request.<br /><em>The right people.</em></h1><p>Connect customers, support agents, and administrators in one focused workspace. From the first request to the final resolution.</p><div className="public-actions"><a className="button button-primary" href="#/register">Create a customer account</a><a className="button button-secondary" href="#/login/admin">Manage your team</a></div><div className="public-proof"><span>Role-based workspaces</span><span>Clear ownership</span><span>Trackable progress</span></div></div><div className="workflow-preview"><span className="eyebrow">HOW SUPPORT FLOWS</span><h2>Clarity at every step.</h2>{[['01', 'A customer raises a request', 'Capture the issue, category, and priority.'], ['02', 'An admin connects the right agent', 'Assign ownership and keep the queue organized.'], ['03', 'Support moves it forward', 'Update progress and resolve the issue.'], ['04', 'The customer stays informed', 'Follow the current status from their own panel.']].map(([n, title, body]) => <div className="workflow-step" key={n}><span>{n}</span><div><h3>{title}</h3><p>{body}</p></div></div>)}</div></section>
-      <section className="portal-section"><div className="section-intro"><span className="eyebrow">THREE PANELS. ONE CONNECTED WEBSITE.</span><h2>A workspace for every role.</h2><p>Choose where you work. Your account determines your access.</p></div><div className="portal-grid">{[
-            { id: 'customer', number: '01', title: 'Customer panel', description: 'A direct line to better support.', items: ['Create and track your requests', 'Search your ticket history', 'View progress and assignment'], action: 'Open customer portal' },
-            { id: 'support', number: '02', title: 'Support panel', description: 'Focus on the work assigned to you.', items: ['Your personal queue and overview', 'Read customer issue details', 'Update status through resolution'], action: 'Open support portal' },
-            { id: 'admin', number: '03', title: 'Admin panel', description: 'Bring your people and requests together.', items: ['Monitor the entire support queue', 'Invite people and manage access', 'Assign, edit, and manage tickets'], action: 'Open admin portal' },
-        ].map(panel => <article className="portal-card" key={panel.id}><span className="portal-number">{panel.number}</span><h3>{panel.title}</h3><p>{panel.description}</p><ul>{panel.items.map(item => <li key={item}>{item}</li>)}</ul><a href={`#/login/${panel.id}`}>{panel.action} <span aria-hidden="true">&rarr;</span></a></article>)}</div></section>
-      <section className="public-cta"><div><h2>Make your next support day clearer.</h2><p>Customers can sign up. Team members join through an administrator invitation.</p></div><a href="#/register" className="button button-primary">Start with a request</a></section>
-    </main><footer className="public-footer"><span>ResolveAI &middot; Support, thoughtfully organized.</span><a href="#/setup">First administrator setup</a></footer>
-  </div>;
+import support from '../assets/support.png';
+
+const portals = [
+  { id: 'customer', title: 'Customer', text: 'Raise and track requests.', icon: <><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></> },
+  { id: 'support', title: 'Support agent', text: 'Work through your queue.', icon: <path d="M3 14v-3a9 9 0 0 1 18 0v5a5 5 0 0 1-5 5h-4M3 11h4v7H5a2 2 0 0 1-2-2zM21 11h-4v7h3"/> },
+  { id: 'admin', title: 'Administrator', text: 'Manage tickets and people.', icon: <path d="M12 2 3.5 5.5v6C3.5 17 9 21 12 22c3-1 8.5-5 8.5-10.5v-6zM8 12l3 3 5-6"/> },
+];
+
+export default function PublicHome({ user }: { user: SessionUser | null }) {
+  return (
+    <div className="public-site">
+      <header className="public-nav">
+        <Brand />
+        {user ? <a className="join-link" href={`#${rolePaths[user.role]}/account`}>My account</a> :
+          <a className="join-link" href="#/register">Create account</a>}
+      </header>
+      <main>
+        <section className="public-hero">
+          <div className="welcome-copy">
+            <h1>Support,<br /><span>simplified.</span></h1>
+            <p>Track requests, see who’s helping, and follow each issue through to resolution.</p>
+            <a className="button button-primary" href={user ? `#${rolePaths[user.role]}` : '#/login/customer'}>
+              {user ? 'Open workspace' : 'Get started'} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div className="welcome-art"><img src={support} alt="" /></div>
+        </section>
+        <section className="portal-section" aria-labelledby="portal-title">
+          <h2 id="portal-title">Sign in to your workspace</h2>
+          <div className="portal-grid">
+            {portals.map(portal => (
+              <a className={`portal-card ${portal.id}`} key={portal.id} href={`#/login/${portal.id}`}>
+                <span className="portal-symbol">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{portal.icon}</svg>
+                </span>
+                <div><h3>{portal.title}</h3><p>{portal.text}</p></div>
+                <span className="portal-arrow" aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      </main>
+      <footer className="public-footer"><a href="#/setup">First administrator setup</a></footer>
+    </div>
+  );
 }
